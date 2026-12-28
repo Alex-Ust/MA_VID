@@ -1,86 +1,155 @@
-# Voice-over script (draft)
+# The Audio Equalizer
 
-Timecodes are video time (total 6:08). Lines sit in the silent gaps; the moments when sound plays are marked.
+English narration and captions. Each cue starts at the given video time.
+A dash marks a listening break.
 
-## 0. Title (0:00–0:06)
+## Sound as numbers
 
-- 0:01 The audio equalizer: bass, midrange and treble.
+- 0:01 How does an equalizer change the sound of a recording?
+- 0:06 Listen to this melody.
+- 0:11 Now listen to three versions of the same recording.
+- 0:17 Which sounds have disappeared?
+- 0:24 We removed a different range of frequencies each time.
+- 0:29 How can we do that with just a list of numbers?
+- 0:34 Let's zoom in on the sound wave.
+- 0:39 Each dot is a sample, a measurement of pressure at one instant.
+- 0:45 We store 44,100 of these numbers for every second of sound.
+- 0:52 Put the numbers back in order and the wave takes shape again.
+- 0:59 Can you spot the bass in this wave?
 
-## 1. Hook (0:06–0:34)
+## Pure tones
 
-- 0:06 *(original plays 0:06.6–0:10.6)* Listen to this short melody.
-- 0:11–0:24 *(three versions play at 0:11, 0:15.6, 0:20; stay silent or say between them)* Again... again... and once more.
-- 0:25 It is the same recording every time. So what did I remove?
-- 0:28 And how did I do it?
+- 1:04 Start with a pure tone at 100 vibrations per second.
+- 1:10 At 1,000 vibrations per second, the pitch rises.
+- 1:16 At 5,000, it rises again.
+- 1:22 Add the three tones and listen to the result.
+- 1:28 Even three sine waves make a complicated pattern.
+- 1:33 Many more can reproduce a whole melody.
+- 1:37 Can we recover the individual frequencies from the mix?
 
-## 2. Sound is just numbers (0:34–1:04)
+## The Fourier transform
 
-- 0:34 Let's zoom in on the recording.
-- 0:39 Up close, the smooth wave is a row of separate points: samples of air pressure.
-- 0:42 Each point is just a number. So sound is nothing but a long list of numbers,
-- 0:48 forty-four thousand one hundred of them for every second.
-- 0:53 Put the numbers back on the axis, connect them, and we get the wave again.
-- 1:00 But looking at this wave, can you tell where the bass is? Not really.
+- 1:42 Listen to this tone. How can we find its frequency?
+- 1:46 The blue wave completes four cycles in 40 milliseconds.
+- 1:52 A 75 hertz wave fits three cycles into the same time.
+- 1:58 At 100 hertz all four peaks line up.
+- 2:02 How can we measure that match?
+- 2:05 Multiply the two heights at the moving line.
+- 2:09 Both heights are positive, so their product is positive.
+- 2:12 Now one height is negative. The product goes below zero.
+- 2:17 Count green area as positive and red area as negative.
+- 2:21 For these two waves the areas cancel exactly.
+- 2:25 Now multiply the recording by the matching wave.
+- 2:29 Even at a trough, negative times negative is positive.
+- 2:33 The integral adds up the signed area over the whole recording.
+- 2:38 We scale it so a matching unit sine scores one.
+- 2:42 Now listen to three tones playing together.
+- 2:46 Test one frequency at a time. Watch the score at 100 hertz.
+- 2:51 A second peak appears at 250 hertz.
+- 2:57 The third tone is at 400 hertz.
+- 3:02 These tests fit whole cycles into our 40 millisecond window.
+- 3:08 But what if the same tone starts a little earlier?
+- 3:13 Watch the blue peaks slide past the yellow ones.
+- 3:18 A quarter cycle apart, the two waves score zero.
+- 3:24 Try a cosine instead. It starts at its peak.
+- 3:29 Now the blue and green waves line up perfectly.
+- 3:34 Treat the two scores as the sides of a right triangle.
+- 3:39 Its longest side measures strength, regardless of starting phase.
+- 3:44 This works here because the window contains whole cycles.
+- 3:48 The cosine and sine scores use the same area calculation.
+- 3:52 Euler's formula lets us write both tests together.
+- 3:57 This single complex number keeps both results.
+- 4:04 A computer works with samples instead of a continuous curve.
+- 4:09 For each frequency we add up the weighted samples.
+- 4:13 In four seconds, one extra cycle means a quarter of a hertz.
+- 4:17 What do we lose if we keep only the strength?
 
-## 3. Pure tones (1:04–1:42)
+## Phase
 
-- 1:05 Here is the simplest possible sound: a pure tone. One frequency, a hundred vibrations per second. *(tone 1:05.6–1:08)*
-- 1:11 A thousand per second sounds higher. *(tone 1:11.6–1:14)*
-- 1:17 Five thousand, higher still. *(tone 1:17.6–1:20)*
-- 1:22 Add these three together and the wave already looks more complicated. *(sum plays 1:24–1:26.6)*
-- 1:29 Three tones are not enough for music. But take thousands of pure tones, each with its own loudness, and you can build any sound, including our melody.
-- 1:36 The real question is the reverse one: given the mix, can we unmix it?
+- 4:21 Listen to the melody again.
+- 4:27 Now play exactly the same samples in reverse.
+- 4:33 Compare the magnitudes of their Fourier coefficients.
+- 4:38 The curves coincide. Why do the recordings sound different?
+- 4:42 Each coefficient is a complex number.
+- 4:47 Its length gives the magnitude. Its angle gives the phase.
+- 4:51 Reverse the sample order and substitute N minus one minus n in the sum.
+- 4:57 For real samples this conjugates the coefficient and rotates it.
+- 5:02 Both operations preserve length.
 
-## 4. Fourier transform (1:42–3:41)
+## The spectrum
 
-- 1:42 Start with one pure tone at 100 hertz, and wrap it around a circle.
-- 1:46 Imagine a clock hand sweeping around the circle a fixed number of times per second. That number is the winding frequency.
-- 1:50 At each moment, the value of the signal tells us how far from the centre to put a point along the hand. Negative values point the opposite way.
-- 1:57 The red dot is the average position of all these points, their centre of mass. Here the points surround the centre evenly, so the dot stays in the middle.
-- 2:07 Now change the winding frequency. When it reaches exactly 100 turns per second, every peak of the tone lands on the same side of the circle,
-- 2:14 and the red dot moves away from the centre.
-- 2:19 So every winding frequency gets a score: how far the dot is from the centre. For a pure tone, one peak at 100 hertz.
-- 2:29 Now a mix of three tones: 100, 250 and 400 hertz.
-- 2:35 The dot jumps away at 100, *(2:41)* at 250, *(2:47)* and at 400. The wave could not tell us what was inside. This picture can.
-- 2:55 In the animation I swept the frequency continuously. A real recording is a finite list of N samples, so we only need whole numbers of turns over the whole recording: k equals zero, one, two and so on.
-- 3:00 k turns over a recording of length T means a frequency of k over T hertz.
-- 3:03 Here the signal is 0.08 seconds long, so the step is 12.5 hertz, and 100 hertz is k equals 8. At k equals 7 or 9 the dot sits exactly at the centre.
-- 3:06 Our four-second melody at 44,100 samples per second has 176,400 samples, so the step is a quarter of a hertz.
-- 3:15 Now the formula. Take the samples, put each one at the position of the hand, and average over all N samples: that is the red dot.
-- 3:23 The discrete Fourier transform, X k, is the same sum without the division by N. So the red dot is X k over N, and the score is its absolute value.
-- 3:28 That is the Fourier transform: how much of each frequency is inside.
-- 3:35 Do this for our melody and we get its spectrum.
+- 5:06 Low frequencies are on the left, high ones on the right.
+- 5:10 Listen to the kick and bass line below 250 hertz.
+- 5:16 The midrange carries much of the melody and chords.
+- 5:24 Above four kilohertz we hear the hi-hats.
+- 5:31 How did we separate these bands?
 
-## 5. The spectrum (3:41–4:11)
+## The equalizer
 
-- 3:41 Low frequencies are on the left, high on the right.
-- 3:43 From 20 to 250 hertz is the bass: the kick drum and the bass line. *(plays 3:44–3:48)*
-- 3:51 From 250 hertz to 4 kilohertz is the midrange: the melody and the chords. *(plays 3:52–3:56)*
-- 3:59 Above 4 kilohertz is the treble: the hi-hats. *(plays 4:00–4:04)*
-- 4:07 Now we can finally answer the question.
+- 5:36 We can change the balance in three steps.
+- 5:40 First, transform the samples into a spectrum.
+- 5:46 Second, multiply each coefficient by a gain.
+- 5:50 Zero removes a frequency. One leaves it unchanged.
+- 5:55 Our bass cut rises gradually from zero to one.
+- 6:00 Third, use the inverse transform to recover a wave.
+- 6:05 Listen to the result without bass.
+- 6:11 Now suppress the middle band instead.
+- 6:17 The low and high frequencies remain.
+- 6:23 Finally, remove the treble.
+- 6:29 Listen for the missing hi-hats.
 
-## 6. The equalizer (4:11–5:12)
+## Ringing and the Gibbs phenomenon
 
-- 4:12 Here is the whole recipe, in three steps.
-- 4:15 Step one: take the Fourier transform of the wave. The list of samples becomes a spectrum.
-- 4:21 Step two: multiply the spectrum by a mask. Where the mask is one, the frequency stays. Where it is zero, it disappears. To remove the bass, the mask is zero below 250 hertz and one above.
-- 4:25 One practical detail. A perfectly sharp cut, the dashed line, makes the result ring. So the real mask rises smoothly from zero to one between about 220 and 280 hertz. The picture and the sound both use this smooth mask.
-- 4:35 Step three: the inverse Fourier transform turns the new spectrum back into a wave. *(plays 4:40–4:44)*
-- 4:45 That was version one: no bass.
-- 4:48 For the midrange only the mask changes: zero between 250 hertz and 4 kilohertz. *(plays 4:52–4:56)*
-- 5:00 And zero above 4 kilohertz removes the treble. *(plays 5:04–5:08)*
+- 6:36 Why did we use a smooth transition?
+- 6:41 Consider a filter that passes every frequency below a cutoff.
+- 6:46 Its inverse transform integrates rotating vectors across that band.
+- 6:52 The result is a sinc function, with ripples on both sides.
+- 6:58 These ripples extend far beyond the central peak.
+- 7:01 Apply this filter to a signal that jumps from zero to one.
+- 7:06 Watch the first peak as we raise the cutoff.
+- 7:11 The ripples move closer to the jump.
+- 7:16 Yet the overshoot stays close to nine percent of the jump.
+- 7:21 Now soften the edge of the frequency mask.
+- 7:26 The ripples shrink, at the cost of a wider transition band.
+- 7:31 This is why our equalizer uses a gradual crossover.
 
-## 6b. The code (5:12–5:42)
+## Python and sliders
 
-- 5:12 In Python the same three steps take five lines.
-- 5:14 rfft computes the spectrum: complex numbers, one for each k. rfftfreq tells us the frequency of each k in hertz.
-- 5:20 The mask is an array of real numbers between zero and one, and we multiply every complex coefficient by it.
-- 5:26 irfft transforms back.
-- 5:31 Why is the result a real signal and not a complex one? For a real signal the negative frequencies mirror the positive ones as complex conjugates.
-- 5:35 rfft keeps only the positive half, and irfft rebuilds the mirrored half. Because the mask is real, the symmetry survives, and the output is real.
+- 7:37 Here are the three steps in Python.
+- 7:40 The real FFT gives complex coefficients for nonnegative frequencies.
+- 7:45 The frequency array tells us where to apply the mask.
+- 7:50 Multiply the coefficients and transform back.
+- 7:55 Why does the result stay real?
+- 7:59 Negative frequencies mirror positive ones by complex conjugation.
+- 8:03 The inverse real FFT restores that symmetry.
+- 8:07 Now let each band have its own slider.
+- 8:13 Follow the bass as we boost it, then turn it down.
+- 8:19 The treble drops too. Then we reduce the midrange.
+- 8:26 Each slider changes the gain in one frequency range.
 
-## 7. Three sliders (5:42–6:08)
+## White noise
 
-- 5:42 The mask does not have to be zero or one. Give each band its own slider.
-- 5:48 *(music 5:48–6:03, sliders move; stay silent or speak over it)* More bass... no bass... no treble... less midrange.
-- 6:02 An equalizer is multiplication in the frequency domain.
+- 8:33 Listen for the hiss behind the words.
+- 8:35 -
+- 8:42 White noise spreads across the spectrum. One narrow cut won't help.
+- 8:47 We split the recording into short, overlapping windows.
+- 8:51 A sample of noise alone tells us how strong the hiss is in each band.
+- 8:56 We reduce weak components and turn the spectrum back into sound.
+- 8:59 Before filtering.
+- 9:01 -
+- 9:06 After filtering. Listen to the pauses between words.
+- 9:10 -
+
+## Selective suppression
+
+- 9:15 Can you hear two different signals behind the voice?
+- 9:17 -
+- 9:24 We trained a small neural network on synthetic alarms and bells.
+- 9:29 It uses five frequency bands to score both sounds in each window.
+- 9:34 Red marks paired alarm pulses. Green marks a fading bell.
+- 9:39 Both sounds share a frequency. A permanent cut would affect both.
+- 9:43 We apply the filter only when the network detects the alarm.
+- 9:47 Original mix.
+- 9:49 -
+- 9:54 Alarm suppressed. Listen for the two bells.
+- 9:58 -

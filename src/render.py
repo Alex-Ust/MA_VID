@@ -11,7 +11,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "out")
 PARTS = os.path.join(OUT, "parts")
-ENC = ["-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p"]
+ENC = ["-c:v", "libx264", "-crf", "18", "-threads", "3", "-preset", "veryfast", "-pix_fmt", "yuv420p"]
 
 def render_scene(name):
     import timeline as tl, scenes, gfx
@@ -35,15 +35,20 @@ def render_scene(name):
 def join():
     import timeline as tl, audio
     from scipy.io import wavfile
+    import captions
+    subs = os.path.join(OUT, "english.srt")
+    captions.write(subs)
     lst = os.path.join(PARTS, "list.txt")
     with open(lst, "w") as f:
         for n, _, _, _ in tl.PARTS:
+            if not os.path.isfile(os.path.join(PARTS, n + ".mp4")):
+                raise FileNotFoundError("Render missing part first: " + n)
             f.write("file '%s.mp4'\n" % n)
     silent = os.path.join(OUT, "video_silent.mp4"); wav = os.path.join(OUT, "audio.wav")
     subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", silent])
     wavfile.write(wav, audio.SR, (audio.soundtrack() * 32767).astype(np.int16))
-    subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", wav, "-map", "0:v", "-map", "1:a",
-                           "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", os.path.join(OUT, "equalizer.mp4")])
+    subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", wav, "-i", subs, "-map", "0:v", "-map", "1:a", "-map", "2:s", "-c:s", "mov_text", "-metadata:s:s:0", "language=eng", "-disposition:s:0", "default",
+                           "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", os.path.join(OUT, "equalizer.mp4")])
     print("done ->", os.path.normpath(os.path.join(OUT, "equalizer.mp4")))
 
 def frames(specs):
@@ -71,7 +76,7 @@ if __name__ == "__main__":
         nojoin = "--nojoin" in args
         args = [a for a in args if a != "--nojoin"]
         names = args or [n for n, _, _, _ in tl.PARTS]
-        with Pool(min(len(names), os.cpu_count() or 2)) as pool:
+        with Pool(min(len(names), 4)) as pool:
             for msg in pool.imap_unordered(render_scene, names):
                 print(msg, flush=True)
         if not nojoin:

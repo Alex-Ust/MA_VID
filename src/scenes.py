@@ -12,7 +12,7 @@ EX = {k: audio.excerpt(S[k]) for k in ("x", "nb", "nm", "nt", "b", "m", "t")}
 BAND = [S["b"], S["m"], S["t"]]
 
 # ---- spectrum data
-_mags = np.array([band_mags(X, tt) for tt in np.arange(0.1, 7.4, 0.05)])
+_mags = np.array([band_mags(X, tt) for tt in np.arange(0.1, 3.9, 0.05)])
 STATIC_MAG = np.sqrt((_mags ** 2).mean(0))
 REF = STATIC_MAG.max() * 2.2
 STATIC = to_level(STATIC_MAG, REF)
@@ -46,41 +46,10 @@ def _mel(u):                                             # melody inside the 20 
     return np.interp(TA * SR + u * 0.02 * SR, np.arange(len(X)), X)
 MEL = _mel(UU)
 
-# ---- scene 4: winding, centre of mass, discrete frequencies
-TM = 0.08                                                # length of the demo signal, seconds
-TAU = UU * TM
-PURE = np.cos(2 * np.pi * 100 * TAU)
-MIXSIG = (np.sin(2 * np.pi * 100 * TAU) + 0.7 * np.sin(2 * np.pi * 250 * TAU) + 0.5 * np.sin(2 * np.pi * 400 * TAU)) / 2.0
-FGRID = np.linspace(0, 500, 1001)
-def com(sig, f):
-    """Centre of mass of the wound-up signal = average of sig * e^(-2 pi i f t)."""
-    return np.mean(sig[:-1] * np.exp(-2j * np.pi * f * TAU[:-1]))
-COM_PURE = np.array([com(PURE, f) for f in FGRID])
-COM_MIX = np.array([com(MIXSIG, f) for f in FGRID])
-# winding frequency over time (scene 4 clock)
-FK4 = [(14, 50), (17, 50), (21, 80), (23, 80), (27, 100), (33, 100), (36, 130), (37.5, 130), (39, 20), (46, 200),
-       (48, 200), (50, 25), (53.5, 100), (55.5, 100), (59, 250), (61, 250), (64.5, 400), (66.5, 400), (69, 500),
-       (70, 500), (72, 250), (73, 250), (76, 87.5), (79, 87.5), (80, 100), (83, 100), (84, 112.5), (86.5, 112.5),
-       (88, 100)]
-CX, CY, CR = 470, 720, 250
-FORMULA = r"$X_k=\sum_{n=0}^{N-1}x_n\,e^{-2\pi i kn/N}$"
-DOTF = r"$\mathrm{red\ dot}=\frac{1}{N}\sum_{n=0}^{N-1}x_n\,e^{-2\pi i kn/N}$"
-_P1 = r"$\mathrm{red\ dot}=$"
-_P2 = r"$\mathrm{red\ dot}=\frac{1}{N}\sum_{n=0}^{N-1}$"
-_P3 = r"$\mathrm{red\ dot}=\frac{1}{N}\sum_{n=0}^{N-1}x_n$"
-FSIZE = 78
-_b1, _b2, _b3 = prefix_fractions(DOTF, [_P1, _P2, _P3], FSIZE)
-# (clip from, clip to, colour, appear time, caption, caption y)
-DOT_PARTS = [(_b2, _b3, WHITE, 93.0, "the samples", 42),
-             (_b3, 1.0, PURPLE, 95.0, "position of the hand", 330),
-             (_b1, _b2, RED, 97.0, "average of N samples", 330),
-             (0.0, _b1, RED, 99.0, "", 0)]
-_bx = prefix_fractions(FORMULA, [r"$X_k$"], FSIZE)[0]
-
 # ---- layouts (x0, x1, base, height)
 SP_BIG = (160, 1760, 880, 500)
 SP_SMALL = (160, 1760, 520, 310)
-SP_SCORE = (1040, 1820, 930, 370)
+
 ZX = [float(fx(np.sqrt(a * b), SP_BIG[0], SP_BIG[1])) for a, b in ZONES]
 
 def lerp4(a, b, u):
@@ -276,151 +245,7 @@ def s3(ctx, t):
          pulse(t, 84.6, 91.6))
     text(ctx, T("Can we unmix it?"), 960, 110, 70, WHITE, pulse(t, 92.2, 97.6))
 
-# =============================================================== scene 4
-def block(ctx, lines, x, alpha):
-    """A few left-aligned lines of text: (y, size, colour, string)."""
-    for y, size, col, string in lines:
-        text(ctx, T(string), x, y, size, col, alpha, "l")
-
-def s4(ctx, t):
-    x0, x1 = 110, 1810
-    sig = lerp(PURE, MIXSIG, ramp(t, 46, 50))
-    f = float(keys(t, FK4))
-    # ---- the signal on top
-    m1 = ramp(t, 0, 3)
-    cy = lerp(540, 335, m1)
-    ystrip = cy - lerp(220 * MEL, 100 * sig, m1)
-    xstrip = x0 + UU * (x1 - x0)
-    strip_a = 1 - ramp(t, 70.5, 72)
-    polyline(ctx, xstrip, ystrip, WHITE, strip_a, 3.5)
-    text(ctx, T("Start with one pure tone: 100 Hz"), 960, 190, 38, GREY, pulse(t, 2.5, 46))
-    text(ctx, T("Now a mix of three tones:  100 Hz + 250 Hz + 400 Hz"), 960, 190, 38, GREY, pulse(t, 46.5, 70.5))
-    text(ctx, T("Wrap the signal around a circle"), 960, 95, 66, WHITE, pulse(t, 1.5, 14.2))
-    text(ctx, T("For most winding frequencies the points spread evenly"), 960, 95, 56, WHITE, pulse(t, 14.8, 24.6))
-    text(ctx, T("When the winding frequency matches the tone, the peaks line up"), 960, 95, 54, WHITE,
-         pulse(t, 25, 36.6))
-    text(ctx, T("Each frequency gets a score"), 960, 95, 66, WHITE, pulse(t, 37.5, 69.5))
-    # ---- the circle
-    ca = ramp(t, 2.5, 4) * (1 - ramp(t, 112, 113.5))
-    c = com(sig, f)
-    if ca > 0.003:
-        ctx.set_source_rgba(*PURPLE, 0.45 * ca); ctx.set_line_width(2.5)
-        ctx.arc(CX, CY, CR, 0, 2 * np.pi); ctx.stroke()
-        line(ctx, CX - CR - 25, CY, CX + CR + 25, CY, GREY, 0.3 * ca, 1.5)
-        line(ctx, CX, CY - CR - 25, CX, CY + CR + 25, GREY, 0.3 * ca, 1.5)
-        ang = 2 * np.pi * f * TAU
-        px = CX + CR * sig * np.cos(ang)
-        py = CY + CR * sig * np.sin(ang)
-        uc = float(np.clip((t - 5) / 8, 0, 1))                 # the hand walks through the signal
-        if t >= 4.6:
-            n = len(UU) if t >= 13 else max(int(uc * (len(UU) - 1)) + 1, 2)
-            polyline(ctx, px[:n], py[:n], WHITE, ca, 3, glow=False)
-        ha = ramp(t, 4, 5) * (1 - ramp(t, 13.2, 14.5)) * ca
-        if ha > 0.003:
-            k = min(int(uc * (len(UU) - 1)), len(UU) - 1)
-            hx, hy = np.cos(ang[k]), np.sin(ang[k])
-            line(ctx, CX, CY, CX + (CR + 22) * hx, CY + (CR + 22) * hy, PURPLE, ha, 3.5)
-            dot(ctx, CX + (CR + 22) * hx, CY + (CR + 22) * hy, 7, PURPLE, ha)
-            dot(ctx, px[k], py[k], 22, TEAL, 0.25 * ha); dot(ctx, px[k], py[k], 11, TEAL, ha)
-            line(ctx, xstrip[k], cy - 125, xstrip[k], cy + 125, TEAL, 0.6 * ha, 2.5)
-            dot(ctx, xstrip[k], ystrip[k], 22, TEAL, 0.25 * ha); dot(ctx, xstrip[k], ystrip[k], 11, TEAL, ha)
-        da = ramp(t, 15, 16) * ca
-        dx, dy = CX + CR * c.real, CY - CR * c.imag
-        line(ctx, CX, CY, dx, dy, RED, da, 3)
-        dot(ctx, dx, dy, 22, RED, 0.2 * da); dot(ctx, dx, dy, 11, RED, da)
-        la = ca * ramp(t, 4, 5)
-        text(ctx, T("winding frequency:"), 500, 1012, 36, PURPLE, la, "r")
-        text(ctx, T("%s Hz" % ("%.1f" % f).rstrip("0").rstrip(".")), 516, 1012, 36, PURPLE, la, "l")
-        text(ctx, T("k = %.1f turns over the whole signal" % (f * TM)), 470, 1056, 30, PURPLE,
-             ca * ramp(t, 74.5, 75.5))
-    # ---- explanations on the right
-    block(ctx, [(560, 40, WHITE, "A hand sweeps around the circle"),
-                (618, 40, PURPLE, "f times per second (the winding frequency)."),
-                (720, 40, WHITE, "The value of the signal at that moment"),
-                (778, 40, WHITE, "is the distance from the centre."),
-                (850, 32, GREY, "Negative values point the opposite way.")], 1020, pulse(t, 4.5, 14.3))
-    block(ctx, [(600, 40, RED, "Red dot = the average position"),
-                (658, 40, RED, "of all points (centre of mass)."),
-                (760, 40, WHITE, "Here the points surround the centre,"),
-                (818, 40, WHITE, "so the dot stays in the middle.")], 1020, pulse(t, 15, 24.4))
-    block(ctx, [(600, 40, WHITE, "Winding frequency = 100 Hz:"),
-                (680, 40, WHITE, "every peak of the tone lands"),
-                (738, 40, WHITE, "on the same side of the circle,"),
-                (820, 40, RED, "so the red dot moves away.")], 1020, pulse(t, 26.5, 36.4))
-    # ---- score plot, later the spectrum
-    tr = ramp(t, 112.5, 115.5)
-    px0, px1, pb, ph = lerp4(SP_SCORE, SP_BIG, tr)
-    pa = ramp(t, 37, 39)
-    lin_a = pa * (1 - ramp(t, 112.5, 113.5))
-    kst = ramp(t, 74, 75) * (1 - ramp(t, 111, 112))            # the discrete (k) view
-    sc = lerp(0.6, 0.3, ramp(t, 46, 50))
-    line(ctx, px0, pb, px1, pb, GREY, pa, 2)
-    for fv in range(0, 501, 100):
-        xx = px0 + fv / 500 * (px1 - px0)
-        line(ctx, xx, pb, xx, pb + 8, GREY, lin_a, 2)
-        text(ctx, T(str(fv)), xx, pb + 30, 26, GREY, lin_a)
-        text(ctx, T("k = %d" % round(fv * TM)), xx, pb + 72, 26, PURPLE, kst)
-    text(ctx, T("winding frequency (Hz)"), (px0 + px1) / 2, pb + 78, 30, GREY, lin_a * (1 - ramp(t, 73, 74)))
-    text(ctx, T("score: how far the dot is from the centre"), px0, pb - ph - 38, 30, TEAL,
-         lin_a * (1 - ramp(t, 102.5, 103.5)), "l")
-    text(ctx, r"$\mathrm{score}=|X_k|\,/\,N$", px0, pb - ph - 38, 34, TEAL, lin_a * ramp(t, 103.5, 104.5), "l")
-    def fx_lin(fv):
-        return px0 + np.asarray(fv) / 500 * (px1 - px0)
-    if 39 <= t < 48.2:                                         # one tone -> one peak
-        n = max(int(keys(min(t, 46), FK4) * 2) + 1, 2)
-        polyline(ctx, fx_lin(FGRID[:n]), pb - np.abs(COM_PURE[:n]) / sc * ph, TEAL, 1 - ramp(t, 46, 48), 4)
-        text(ctx, T("100 Hz"), fx_lin(100), pb - 0.5 / sc * ph - 34, 30, TEAL, pulse(t, 42.6, 46.5))
-    if t >= 50:                                                # the mix -> three peaks
-        n = max(int(keys(min(t, 69), FK4) * 2) + 1, 2)
-        cm = ramp(t, 113.5, 116)
-        u = FGRID[:n] / 500
-        hh = lerp(np.abs(COM_MIX[:n]) / 0.3, np.interp(u, (np.arange(NB) + 0.5) / NB, STATIC), cm)
-        polyline(ctx, px0 + u * (px1 - px0), pb - hh * ph, mix(TEAL, NEUTRAL, cm),
-                 (1 - 0.7 * kst) * (1 - ramp(t, 116.5, 118.5)), 4)
-        for fp, tp in [(100, 53.7), (250, 59.2), (400, 64.7)]:
-            text(ctx, T("%d Hz" % fp), fx_lin(fp), pb - np.abs(COM_MIX[fp * 2]) / 0.3 * ph - 34, 30,
-                 TEAL, ramp(t, tp, tp + 0.7) * (1 - ramp(t, 111.5, 112.5)))
-    for k in range(41):                                        # only whole numbers of turns: k = 0, 1, 2, ...
-        a = ramp(t, 74 + k * 0.04, 74.4 + k * 0.04) * (1 - ramp(t, 111, 112))
-        xx = fx_lin(k / TM); yy = pb - np.abs(COM_MIX[int(round(k / TM * 2))]) / 0.3 * ph
-        line(ctx, xx, pb, xx, yy, PURPLE, a, 3)
-        dot(ctx, xx, yy, 6, PURPLE, a)
-    if 39 <= t < 112:
-        dot(ctx, fx_lin(f), pb - abs(c) / sc * ph, 9, RED, ramp(t, 39, 39.5) * (1 - ramp(t, 111, 112)))
-    # ---- from the continuous sweep to N samples
-    text(ctx, T("A recording is a finite list of N samples"), 960, 80, 56, WHITE, pulse(t, 72.5, 91.5))
-    text(ctx, T("so only whole numbers of turns over the recording are needed:  k = 0, 1, 2, ..."), 960, 160, 40,
-         PURPLE, pulse(t, 74.5, 91.5))
-    fa = pulse(t, 77.5, 91.5)
-    text(ctx, r"$f_k=\frac{k}{T}=k\cdot\frac{f_s}{N}$", 560, 268, 60, WHITE, fa)
-    text(ctx, r"$T=N/f_s\ \ \mathrm{is\ the\ length\ of\ the\ recording\ in\ seconds,}$", 830, 245, 34, GREY, fa, "l")
-    text(ctx, r"$f_s\ \ \mathrm{is\ the\ sampling\ rate\ (samples\ per\ second)}$", 830, 293, 34, GREY, fa, "l")
-    text(ctx, T("Here: T = 0.08 s, so the step is 1/T = 12.5 Hz, and 100 Hz is k = 8"), 960, 368, 36, TEAL,
-         pulse(t, 80.5, 91.5))
-    text(ctx, T("Our melody: 4 s at 44,100 Hz → N = 176,400 samples, step 0.25 Hz, 100 Hz is k = 400"), 960, 424,
-         36, WHITE, pulse(t, 84, 91.5))
-    # ---- the formula: the red dot is an average, the DFT is the same sum without 1/N
-    fy = 185
-    fw = text_size(DOTF, FSIZE)[0]
-    out1 = 1 - ramp(t, 100, 101.2)
-    for (u0, u1, col, t0, cap, cyy) in DOT_PARTS:
-        text(ctx, DOTF, 960, fy, FSIZE, col, ramp(t, t0, t0 + 0.8) * out1, clip=(u0, u1))
-        if cap:
-            text(ctx, T(cap), 960 - fw / 2 + (u0 + u1) / 2 * fw, cyy, 32, col, ramp(t, t0 + 0.5, t0 + 1.3) * out1)
-    a2 = ramp(t, 101, 102.2) * (1 - ramp(t, 112, 113.5))
-    text(ctx, FORMULA, 960, fy, FSIZE, TEAL, a2, clip=(0, _bx))
-    text(ctx, FORMULA, 960, fy, FSIZE, WHITE, a2, clip=(_bx, 1))
-    text(ctx, T("The discrete Fourier transform is the same sum, without the 1/N"), 960, 42, 36, WHITE, a2)
-    a3 = ramp(t, 103, 104) * (1 - ramp(t, 112, 113.5))
-    text(ctx, r"$\mathrm{red\ dot}=\frac{X_k}{N}$", 720, 348, 56, RED, a3)
-    text(ctx, r"$\mathrm{score}=\frac{|X_k|}{N}$", 1210, 348, 56, TEAL, a3)
-    text(ctx, T("Fourier transform: how much of each frequency is inside"), 960, 434, 42, WHITE, pulse(t, 106, 113))
-    # ---- spectrum bars grow
-    bg = ramp(t, 116, 118.3)
-    if bg > 0:
-        draw_bars(ctx, STATIC * bg, px0, px1, pb, ph, NEUTRAL, 1.0)
-    freq_axis(ctx, px0, px1, pb, ramp(t, 115, 116.5))
-    text(ctx, T("frequency (Hz)"), 960, pb + 85, 30, GREY, ramp(t, 115, 116.5))
+from fourier import s4
 
 # =============================================================== scene 5
 Z_T0 = [147.0, 155.0, 163.0]
@@ -615,6 +440,8 @@ def s7(ctx, t):
     rect(ctx, 0, 0, W, H, (0, 0, 0), ramp(t, 239.2, 240))
 
 DRAW = {"s0": s0, "s1": s1, "s2": s2, "s3": s3, "s4": s4, "s5": s5, "s6": s6, "s6code": s6code, "s7": s7}
+from extras import phase, gibbs, noise_scene, ai_scene
+DRAW.update(phase=phase, gibbs=gibbs, noise_scene=noise_scene, ai_scene=ai_scene)
 
 def draw_frame(ctx, fn, t):
     """Draw scene function fn at its local time t."""

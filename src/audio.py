@@ -49,7 +49,7 @@ def build():
     if _built is not None:
         return _built
     S = {}
-    x = melody(4)
+    x = excerpt(melody(4))
     S["x"] = x
     S["b"], S["m"], S["t"] = split(x)
     S["nb"], S["nm"], S["nt"] = remove_bass(x), x - S["m"], x - S["t"]
@@ -71,10 +71,23 @@ def soundtrack():
     for t0, key, _ in tl.HOOK: put(excerpt(S[key]), "s1_hook", t0, 0.8)
     for t0, f, g in tl.TONES: put(tone(f), "s3_tones", t0, g)
     put(sum(g * tone(f) for _, f, g in tl.TONES), "s3_tones", tl.SUM_T)
+    put(tone(100, 2.4), "s4_fourier", 1, .40)
+    for start, freq in [(5, 50), (11, 75), (17, 100)]:
+        put(tone(freq, 2.0), "s4_fourier", start, .40)
+    for freq, gain, found in [(100, .4, 66), (250, .28, 72), (400, .2, 78)]:
+        put(tone(freq, 2.6), "s4_fourier", 60.5, gain)
+        put(tone(freq, 1.8), "s4_fourier", found, gain)
     for t0, key in tl.BANDS5: put(excerpt(S[key]), "s5_spectrum", t0, 0.8)
     for d in tl.DEMOS: put(excerpt(S[d["key"]]), "s6_equalizer", d["play"], 0.8)
     put(S["sliders"], "s7_sliders", tl.SL0, 1.2)
+    from experiment import hiss, selective
+    clip = excerpt(S["x"])
+    put(clip, "phase", 2, .8)
+    put(clip[::-1], "phase", 8, .8)
     out = np.tanh(out)                     # soft limiter for the boosted-bass moment
+    for part, data, replay in [('hiss', hiss(), 26), ('selective', selective(), 32)]:
+        for start, sig in [(2, data[0]), (replay, data[0]), (replay+7, data[1])]:
+            put(sig, part, start)
     return out
 
 if __name__ == "__main__":

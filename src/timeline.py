@@ -13,12 +13,16 @@ PARTS = [("s0_title", "s0", 0, 6),
          ("s1_hook", "s1", 1.9, 30),
          ("s2_numbers", "s2", 30, 60),
          ("s3_tones", "s3", 60, 98),
-         ("s4_fourier", "s4", 0, 119),
+         ("s4_fourier", "s4", 0, 159),
+         ("phase", "phase", 0, 45),
          ("s5_spectrum", "s5", 145, 175),
          ("s6_equalizer", "s6", 175, S6_OUT),
+         ("gibbs", "gibbs", 0, 60),
          ("s6_code", "s6code", 0, 30),
          ("s6_outro", "s6", S6_OUT, S6_OUT + 6),
-         ("s7_sliders", "s7", 220, 240)]
+         ("s7_sliders", "s7", 220, 240),
+         ("hiss", "noise_scene", 0, 42),
+         ("selective", "ai_scene", 0, 48)]
 
 def part_start(name):
     """Video time at which a part begins."""

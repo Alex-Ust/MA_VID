@@ -59,3 +59,4 @@ desktop.ini
 # ---- Archives and logs
 *.zip
 *.log
+!assets/speech.flac
