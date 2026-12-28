@@ -1,0 +1,61 @@
+# ---- Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# ---- Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# ---- Caches of tools
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.cache/
+
+# ---- Everything the render produces (rebuilt by `python render.py`)
+out/
+*.tmp.mp4
+*.wav
+*.mp3
+*.mp4
+*.mov
+*.png
+
+# ---- Voice-over recordings and other large media
+*.m4a
+*.aiff
+*.flac
+
+# ---- Secrets and local settings
+.env
+.env.*
+
+# ---- Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ---- macOS / Windows / Linux
+.DS_Store
+.AppleDouble
+._*
+Thumbs.db
+desktop.ini
+
+# ---- Archives and logs
+*.zip
+*.log
