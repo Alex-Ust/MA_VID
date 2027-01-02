@@ -62,6 +62,19 @@ def build():
     _built = S
     return S
 
+def treble_cut(t):
+    return tl.ramp(t,4,4.6)*(1-tl.ramp(t,7,7.6))
+
+
+def noisy_intro():
+    from experiment import noise_track, hiss
+    noise = noise_track()[:SR].copy()
+    noise[:SR//10] *= np.linspace(0,1,SR//10)
+    voice = hiss()[0]
+    high = split(voice)[2]
+    return np.r_[noise,voice-high*treble_cut(2+np.arange(len(voice))/SR)]
+
+
 def soundtrack():
     S = build()
     out = np.zeros(int(round(tl.TOTAL * SR)))
@@ -71,13 +84,9 @@ def soundtrack():
     for t0, key, _ in tl.HOOK: put(excerpt(S[key]), "s1_hook", t0, 0.8)
     for t0, f, g in tl.TONES: put(tone(f), "s3_tones", t0, g)
     put(sum(g * tone(f) for _, f, g in tl.TONES), "s3_tones", tl.SUM_T)
-    for j,(freq,gain) in enumerate([(100,.4),(250,.28),(400,.2)]):
-        put(tone(freq, 2.1), "s4_fourier", 3*j+.5, gain)
-        put(tone(freq, 2.6), "s4_fourier", 9.5, gain)
-    put(tone(100, 2), "s4_fourier", 15.5, .4)
-    put(tone(250, 2), "s4_fourier", 49.5, .4)
-    for freq, gain, found in [(100, .4, 66), (250, .28, 72), (400, .2, 78)]:
-        put(tone(freq, 2.6), "s4_fourier", 60.5, gain)
+    put(tone(100, 2.4), "s4_fourier", 2, .4)
+    for freq, gain, found in [(100, .4, 76.5), (250, .28, 82), (400, .2, 87.5)]:
+        put(tone(freq, 2.6), "s4_fourier", 70, gain)
         put(tone(freq, 1.8), "s4_fourier", found, gain)
     for t0, key in tl.BANDS5: put(excerpt(S[key]), "s5_spectrum", t0, 0.8)
     for d in tl.DEMOS: put(excerpt(S[d["key"]]), "s6_equalizer", d["play"], 0.8)
@@ -87,9 +96,13 @@ def soundtrack():
     put(clip, "phase", 2, .8)
     put(clip[::-1], "phase", 8, .8)
     out = np.tanh(out)                     # soft limiter for the boosted-bass moment
-    for part, data, replay in [('hiss', hiss(), 26), ('selective', selective(), 32)]:
-        for start, sig in [(2, data[0]), (replay, data[0]), (replay+7, data[1])]:
-            put(sig, part, start)
+    put(noisy_intro(),'hiss',1)
+    put(hiss()[0],'hiss',58)
+    put(hiss()[1],'hiss',65)
+    from experiment import estimated_tracks, PLAYBACK
+    put(selective()[0],'selective',2)
+    for i,enabled in enumerate(PLAYBACK):
+        put(np.array(enabled) @ estimated_tracks(),'selective',80+7*i)
     return out
 
 if __name__ == "__main__":

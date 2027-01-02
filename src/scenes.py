@@ -46,9 +46,41 @@ def _mel(u):                                             # melody inside the 20 
     return np.interp(TA * SR + u * 0.02 * SR, np.arange(len(X)), X)
 MEL = _mel(UU)
 
+# ---- scene 4: winding, centre of mass, discrete frequencies
+TM = 0.08                                                # length of the demo signal, seconds
+TAU = UU * TM
+PURE = np.cos(2 * np.pi * 100 * TAU)
+MIXSIG = (np.sin(2 * np.pi * 100 * TAU) + 0.7 * np.sin(2 * np.pi * 250 * TAU) + 0.5 * np.sin(2 * np.pi * 400 * TAU)) / 2.0
+FGRID = np.linspace(0, 500, 1001)
+def com(sig, f):
+    """Centre of mass of the wound-up signal = average of sig * e^(-2 pi i f t)."""
+    return np.mean(sig[:-1] * np.exp(-2j * np.pi * f * TAU[:-1]))
+COM_PURE = np.array([com(PURE, f) for f in FGRID])
+COM_MIX = np.array([com(MIXSIG, f) for f in FGRID])
+# winding frequency over time (scene 4 clock)
+FK4 = [(14, 50), (17, 50), (21, 80), (23, 80), (27, 100), (33, 100), (36, 130), (37.5, 130), (39, 20), (46, 200),
+       (48, 200), (50, 25), (53.5, 100), (55.5, 100), (59, 250), (61, 250), (64.5, 400), (66.5, 400), (69, 500),
+       (70, 500), (72, 250), (73, 250), (76, 87.5), (79, 87.5), (80, 100), (83, 100), (84, 112.5), (86.5, 112.5),
+       (88, 100)]
+CX, CY, CR = 470, 703, 202
+FORMULA = r"$X_k=\sum_{n=0}^{N-1}x_n\,e^{-2\pi i kn/N}$"
+DOTF = r"$\mathrm{red\ dot}=\frac{1}{N}\sum_{n=0}^{N-1}x_n\,e^{-2\pi i kn/N}$"
+_P1 = r"$\mathrm{red\ dot}=$"
+_P2 = r"$\mathrm{red\ dot}=\frac{1}{N}\sum_{n=0}^{N-1}$"
+_P3 = r"$\mathrm{red\ dot}=\frac{1}{N}\sum_{n=0}^{N-1}x_n$"
+FSIZE = 78
+_b1, _b2, _b3 = prefix_fractions(DOTF, [_P1, _P2, _P3], FSIZE)
+# (clip from, clip to, colour, appear time, caption, caption y)
+DOT_PARTS = [(_b2, _b3, WHITE, 93.0, "the samples", 42),
+             (_b3, 1.0, PURPLE, 95.0, "position of the hand", 330),
+             (_b1, _b2, RED, 97.0, "average of N points", 330),
+             (0.0, _b1, RED, 99.0, "", 0)]
+_bx = prefix_fractions(FORMULA, [r"$X_k$"], FSIZE)[0]
+
 # ---- layouts (x0, x1, base, height)
 SP_BIG = (160, 1760, 880, 500)
 SP_SMALL = (160, 1760, 520, 310)
+SP_SCORE = (1040, 1820, 865, 325)
 
 ZX = [float(fx(np.sqrt(a * b), SP_BIG[0], SP_BIG[1])) for a, b in ZONES]
 
@@ -245,7 +277,222 @@ def s3(ctx, t):
          pulse(t, 84.6, 91.6))
     text(ctx, T("Can we unmix it?"), 960, 110, 70, WHITE, pulse(t, 92.2, 97.6))
 
-from fourier import s4
+# =============================================================== scene 4
+def block(ctx, lines, x, alpha):
+    """A few left-aligned lines of text: (y, size, colour, string)."""
+    for y, size, col, string in lines:
+        text(ctx, T(string), x, y, size, col, alpha, "l")
+
+def explain_clock(ctx, t):
+    """Fold one period of the time axis, then transfer signed samples."""
+    title = ("What repeats every 10 milliseconds?" if t < 7 else
+             "Join the ends of one 10 ms interval" if t < 14 else
+             "Time sets the direction. Height sets the length." if t < 30 else
+             "Where do the arrows point on average?")
+    text(ctx,T(title),960,78,53,WHITE)
+    x = 170 + 1580*UU
+    y = 273 - 87*np.cos(4*np.pi*UU)
+    line(ctx,170,273,1750,273,GREY,.6)
+    polyline(ctx,x,y,WHITE,1,4)
+    for j in range(5):
+        xx = 170+395*j
+        line(ctx,xx,177,xx,390,GREY,.45)
+        text(ctx,T(f"{5*j} ms"),xx,411,30,PURPLE)
+    if t<14:
+        for j in range(3):
+            dot(ctx,170+790*j,186,10,TEAL,ramp(t,1,2))
+        text(ctx,T("100 cycles per second  →  1 cycle every 10 ms"),960,542,42,WHITE,pulse(t,1,7))
+        text(ctx,T("Give 0, 10 and 20 ms the same position."),960,680,43,TEAL,pulse(t,3,7))
+        text(ctx,T("Like 12, 24 and 36 hours on a clock."),960,773,36,GREY,pulse(t,4,7))
+    if t<7:
+        return
+    # Bend a ruler of fixed arc length. Its midpoint finishes at nine o'clock.
+    b = ramp(t,9,13)
+    u = np.linspace(-.5,.5,241)
+    h = -np.pi*b/2
+    arc = 2*np.pi*max(b,1e-6)
+    r = lerp(790,2*np.pi*CR,b)/arc
+    xx = lerp(565,CX-CR,b)+r*(np.sin(h+arc*u)-np.sin(h))
+    yy = lerp(500,CY,b)+r*(np.cos(h)-np.cos(h+arc*u))
+    polyline(ctx,xx,yy,PURPLE,1,4)
+    for j in range(0,241,60):
+        dot(ctx,xx[j],yy[j],10 if j in (0,240) else 6,TEAL if j in (0,240) else PURPLE)
+    if t<14:
+        block(ctx,[(575,40,PURPLE,"One turn takes 10 ms."),
+                   (662,38,TEAL,"The ends meet."),
+                   (742,36,WHITE,"Every new cycle starts here.")],1010,ramp(t,7,8))
+    for label,tx,ty in [('0, 10 ms',CX+CR+94,CY),('2.5 ms',CX,CY+CR+38),
+                        ('5 ms',CX-CR-72,CY),('7.5 ms',CX,CY-CR-36)]:
+        text(ctx,T(label),tx,ty,29,PURPLE,ramp(t,12.7,13.4))
+    if t<14:
+        return
+    # Each stop shows the same instant on the waveform and the clock.
+    ms = np.interp(t,[14,17,19,21,23,26,29,30,35],[0,0,2.5,2.5,5,5,10,10,20])
+    a = 2*np.pi*ms/10
+    v = np.cos(a)
+    hx,hy = np.cos(a),np.sin(a)
+    sx = 170+79*ms
+    line(ctx,sx,165,sx,371,PURPLE,.7,3)
+    line(ctx,sx,273,sx,273-87*v,TEAL,1,7)
+    dot(ctx,sx,273-87*v,11,TEAL)
+    trace = np.linspace(0,a,400)
+    polyline(ctx,CX+CR*np.cos(trace)**2,CY+CR*np.sin(trace)*np.cos(trace),WHITE,.86,3)
+    line(ctx,CX,CY,CX+CR*hx,CY+CR*hy,PURPLE,1,5)
+    dot(ctx,CX+CR*hx,CY+CR*hy,10,PURPLE)
+    line(ctx,CX,CY,CX+CR*v*hx,CY+CR*v*hy,TEAL,1,6)
+    dot(ctx,CX+CR*v*hx,CY+CR*v*hy,12,TEAL)
+    dot(ctx,CX,CY,5,WHITE)
+    if t<30:
+        desc = (("0 ms   →   right","Height +1   →   full length","The green point is on the rim.") if t<18 else
+                ("2.5 ms   →   down","Height 0   →   zero length","The green point is at the centre.") if t<22 else
+                ("5 ms   →   left","Height −1   →   reverse","The green point goes right again.") if t<27 else
+                ("10 ms   →   right again","Height +1   →   full length","The next peak lands on the first."))
+        block(ctx,[(565,40,PURPLE,desc[0]),(678,40,TEAL,desc[1]),(795,37,WHITE,desc[2])],
+              980,max(pulse(t,start,end,.35) for start,end in [(14,17.4),(18.7,21.5),(22.7,26.5),(28.6,30)]))
+    else:
+        for angle in np.linspace(0,np.pi,16,endpoint=False):
+            dot(ctx,CX+CR*np.cos(angle)**2,CY+CR*np.sin(angle)*np.cos(angle),6,WHITE,ramp(t,30,31))
+        dot(ctx,CX+CR/2,CY,13,RED,ramp(t,31,32))
+        block(ctx,[(565,38,WHITE,"White dots = samples on the clock"),
+                   (679,39,RED,"Red dot = their average position"),
+                   (793,37,WHITE,"The whole pattern leans right.")],945,ramp(t,30,31))
+
+
+def s4(ctx, elapsed):
+    if elapsed < 35:
+        explain_clock(ctx, elapsed)
+        return
+    t = float(np.interp(elapsed,
+        [35, 40, 44, 56, 60, 70, 94, 114, 134, 144, 159],
+        [16, 17, 27, 33, 37, 47, 71, 91, 101, 106, 119]))
+    x0, x1 = 110, 1810
+    sig = lerp(PURE, MIXSIG, ramp(t, 46, 50))
+    f = float(keys(t, FK4))
+    # ---- the signal on top
+    m1 = ramp(t, 0, 3)
+    cy = lerp(540, 335, m1)
+    ystrip = cy - lerp(220 * MEL, 100 * sig, m1)
+    xstrip = x0 + UU * (x1 - x0)
+    strip_a = 1 - ramp(t, 70.5, 72)
+    polyline(ctx, xstrip, ystrip, WHITE, strip_a, 3.5)
+    text(ctx, T("Start with one pure tone: 100 Hz"), 960, 190, 38, GREY, pulse(t, 2.5, 46))
+    text(ctx, T("Now a mix of three tones:  100 Hz + 250 Hz + 400 Hz"), 960, 190, 38, GREY, pulse(t, 46.5, 70.5))
+    text(ctx, T("Watch the average as we change the speed"), 960, 95, 56, WHITE, pulse(t, 14.8, 24.6))
+    text(ctx, T("At 100 turns per second, the peaks line up"), 960, 95, 54, WHITE,
+         pulse(t, 25, 36.6))
+    text(ctx, T("Each frequency gets a score"), 960, 95, 66, WHITE, pulse(t, 37.5, 69.5))
+    # ---- the circle
+    ca = ramp(t, 2.5, 4) * (1 - ramp(t, 112, 113.5))
+    c = com(sig, f)
+    if ca > 0.003:
+        ctx.set_source_rgba(*PURPLE, 0.45 * ca); ctx.set_line_width(2.5)
+        ctx.arc(CX, CY, CR, 0, 2 * np.pi); ctx.stroke()
+        line(ctx, CX - CR - 25, CY, CX + CR + 25, CY, GREY, 0.3 * ca, 1.5)
+        line(ctx, CX, CY - CR - 25, CX, CY + CR + 25, GREY, 0.3 * ca, 1.5)
+        ang = 2 * np.pi * f * TAU
+        px = CX + CR * sig * np.cos(ang)
+        py = CY + CR * sig * np.sin(ang)
+        polyline(ctx, px, py, WHITE, ca, 3, glow=False)
+        da = ramp(t, 15, 16) * ca
+        dx, dy = CX + CR * c.real, CY - CR * c.imag
+        line(ctx, CX, CY, dx, dy, RED, da, 3)
+        dot(ctx, dx, dy, 22, RED, 0.2 * da); dot(ctx, dx, dy, 11, RED, da)
+        la = ca * ramp(t, 4, 5)
+        text(ctx, T("winding frequency:"), 440, 462, 32, PURPLE, la, "r")
+        text(ctx, T("%s Hz" % ("%.1f" % f).rstrip("0").rstrip(".")), 456, 462, 32, PURPLE, la, "l")
+        text(ctx, T("%.1f turns" % (f * TM)), 470, 938, 27, PURPLE,
+             ca * ramp(t, 74.5, 75.5))
+    # ---- explanations on the right
+    block(ctx, [(600, 40, RED, "Red dot = the average position"),
+                (658, 40, RED, "of all points (centre of mass)."),
+                (760, 40, WHITE, "At 50 Hz, successive peaks land"),
+                (818, 40, WHITE, "on opposite sides and balance.")], 1020, pulse(t, 15, 24.4))
+    block(ctx, [(600, 40, WHITE, "One peak every 10 ms."),
+                (680, 40, WHITE, "One full turn every 10 ms."),
+                (738, 40, WHITE, "The peaks land together,"),
+                (820, 40, RED, "so the red dot moves away.")], 1020, pulse(t, 26.5, 36.4))
+    # Mark consecutive peaks on both plots using the same sample indices.
+    pair = pulse(elapsed,35,40) + pulse(elapsed,44,56)
+    if pair > 0:
+        for j in (3,4):
+            k = int(np.argmin(abs(TAU-j/100)))
+            dot(ctx,xstrip[k],ystrip[k],11,TEAL,pair)
+            dot(ctx,px[k],py[k],11,TEAL,pair)
+        text(ctx,T("10 ms"),xstrip[0]+(x1-x0)*3.5/8,327,32,TEAL,pair)
+    # ---- score plot, later the spectrum
+    tr = ramp(t, 112.5, 115.5)
+    px0, px1, pb, ph = lerp4(SP_SCORE, SP_BIG, tr)
+    pa = ramp(t, 37, 39)
+    lin_a = pa * (1 - ramp(t, 112.5, 113.5))
+    kst = ramp(t, 74, 75) * (1 - ramp(t, 111, 112))            # the discrete (k) view
+    sc = lerp(0.6, 0.3, ramp(t, 46, 50))
+    line(ctx, px0, pb, px1, pb, GREY, pa, 2)
+    for fv in range(0, 501, 100):
+        xx = px0 + fv / 500 * (px1 - px0)
+        line(ctx, xx, pb, xx, pb + 8, GREY, lin_a, 2)
+        text(ctx, T(str(fv)), xx, pb + 30, 26, GREY, lin_a)
+        text(ctx, T("k = %d" % round(fv * TM)), xx, pb + 72, 26, PURPLE, kst)
+    text(ctx, T("winding frequency (Hz)"), (px0 + px1) / 2, pb + 78, 30, GREY, lin_a * (1 - ramp(t, 73, 74)))
+    text(ctx, T("score: how far the dot is from the centre"), px0, pb - ph - 38, 30, TEAL,
+         lin_a * (1 - ramp(t, 102.5, 103.5)), "l")
+    text(ctx, r"$\mathrm{score}=|X_k|\,/\,N$", px0, pb - ph - 38, 34, TEAL, lin_a * ramp(t, 103.5, 104.5), "l")
+    def fx_lin(fv):
+        return px0 + np.asarray(fv) / 500 * (px1 - px0)
+    if 39 <= t < 48.2:                                         # one tone -> one peak
+        n = max(int(keys(min(t, 46), FK4) * 2) + 1, 2)
+        polyline(ctx, fx_lin(FGRID[:n]), pb - np.abs(COM_PURE[:n]) / sc * ph, TEAL, 1 - ramp(t, 46, 48), 4)
+        text(ctx, T("100 Hz"), fx_lin(100), pb - 0.5 / sc * ph - 34, 30, TEAL, pulse(t, 42.6, 46.5))
+    if t >= 50:                                                # the mix -> three peaks
+        n = max(int(keys(min(t, 69), FK4) * 2) + 1, 2)
+        cm = ramp(t, 113.5, 116)
+        u = FGRID[:n] / 500
+        hh = lerp(np.abs(COM_MIX[:n]) / 0.3, np.interp(u, (np.arange(NB) + 0.5) / NB, STATIC), cm)
+        polyline(ctx, px0 + u * (px1 - px0), pb - hh * ph, mix(TEAL, NEUTRAL, cm),
+                 (1 - 0.7 * kst) * (1 - ramp(t, 116.5, 118.5)), 4)
+        for fp, tp in [(100, 53.7), (250, 59.2), (400, 64.7)]:
+            text(ctx, T("%d Hz" % fp), fx_lin(fp), pb - np.abs(COM_MIX[fp * 2]) / 0.3 * ph - 34, 30,
+                 TEAL, ramp(t, tp, tp + 0.7) * (1 - ramp(t, 111.5, 112.5)))
+    for k in range(41):                                        # only whole numbers of turns: k = 0, 1, 2, ...
+        a = ramp(t, 74 + k * 0.04, 74.4 + k * 0.04) * (1 - ramp(t, 111, 112))
+        xx = fx_lin(k / TM); yy = pb - np.abs(COM_MIX[int(round(k / TM * 2))]) / 0.3 * ph
+        line(ctx, xx, pb, xx, yy, PURPLE, a, 3)
+        dot(ctx, xx, yy, 6, PURPLE, a)
+    if 39 <= t < 112:
+        dot(ctx, fx_lin(f), pb - abs(c) / sc * ph, 9, RED, ramp(t, 39, 39.5) * (1 - ramp(t, 111, 112)))
+    # ---- from the continuous sweep to N samples
+    text(ctx, T("A recording is a finite list of N samples"), 960, 80, 56, WHITE, pulse(t, 72.5, 91.5))
+    text(ctx, T("The DFT tests whole turns over the recording:  k = 0, 1, 2, ..."), 960, 160, 40,
+         PURPLE, pulse(t, 74.5, 91.5))
+    fa = pulse(t, 77.5, 91.5)
+    text(ctx, r"$f_k=\frac{k}{T}=k\cdot\frac{f_s}{N}$", 560, 268, 60, WHITE, fa)
+    text(ctx, r"$T=N/f_s\ \ \mathrm{is\ the\ length\ of\ the\ recording\ in\ seconds,}$", 830, 245, 34, GREY, fa, "l")
+    text(ctx, r"$f_s\ \ \mathrm{is\ the\ sampling\ rate\ (samples\ per\ second)}$", 830, 293, 34, GREY, fa, "l")
+    text(ctx, T("Here: T = 0.08 s, so the step is 1/T = 12.5 Hz, and 100 Hz is k = 8"), 960, 368, 36, TEAL,
+         pulse(t, 80.5, 91.5))
+    text(ctx, T("Our melody: 4 s at 44,100 Hz → N = 176,400 samples, step 0.25 Hz, 100 Hz is k = 400"), 960, 424,
+         36, WHITE, pulse(t, 84, 91.5))
+    # ---- the formula: the red dot is an average, the DFT is the same sum without 1/N
+    fy = 185
+    fw = text_size(DOTF, FSIZE)[0]
+    out1 = 1 - ramp(t, 100, 101.2)
+    for (u0, u1, col, t0, cap, cyy) in DOT_PARTS:
+        text(ctx, DOTF, 960, fy, FSIZE, col, ramp(t, t0, t0 + 0.8) * out1, clip=(u0, u1))
+        if cap:
+            text(ctx, T(cap), 960 - fw / 2 + (u0 + u1) / 2 * fw, cyy, 32, col, ramp(t, t0 + 0.5, t0 + 1.3) * out1)
+    a2 = ramp(t, 101, 102.2) * (1 - ramp(t, 112, 113.5))
+    text(ctx, FORMULA, 960, fy, FSIZE, TEAL, a2, clip=(0, _bx))
+    text(ctx, FORMULA, 960, fy, FSIZE, WHITE, a2, clip=(_bx, 1))
+    text(ctx, T("The discrete Fourier transform is the same sum, without the 1/N"), 960, 42, 36, WHITE, a2)
+    a3 = ramp(t, 103, 104) * (1 - ramp(t, 112, 113.5))
+    text(ctx, r"$\mathrm{red\ dot}=\frac{X_k}{N}$", 720, 348, 56, RED, a3)
+    text(ctx, r"$\mathrm{score}=\frac{|X_k|}{N}$", 1210, 348, 56, TEAL, a3)
+    text(ctx, T("Fourier transform: how much of each frequency is inside"), 960, 434, 42, WHITE, pulse(t, 106, 113))
+    # ---- spectrum bars grow
+    bg = ramp(t, 116, 118.3)
+    if bg > 0:
+        draw_bars(ctx, STATIC * bg, px0, px1, pb, ph, NEUTRAL, 1.0)
+    freq_axis(ctx, px0, px1, pb, ramp(t, 115, 116.5))
+    text(ctx, T("frequency (Hz)"), 960, pb + 85, 30, GREY, ramp(t, 115, 116.5))
 
 # =============================================================== scene 5
 Z_T0 = [147.0, 155.0, 163.0]
@@ -351,7 +598,7 @@ def s6(ctx, t):
             line(ctx, xx, sp[2], xx, sp[2] + 14, WHITE, ea, 3)
         text(ctx, T("In practice the edge is smooth: H rises from 0 to 1 between about 220 and 280 Hz"),
              960, 634, 34, WHITE, ea)
-        text(ctx, T("A perfectly sharp cut (dashed) would make the result ring, so the picture and the sound use the smooth mask"),
+        text(ctx, T("Why leave a slope here? We will compare it with a sharp cut after listening."),
              960, 676, 28, GREY, ea)
     text(ctx, T("edges smoothed over 1/3 octave"), sp[0], ry, 28, GREY, max(ra) * ramp(t, 198.6, 199.4), "l")
     # the three steps
@@ -384,7 +631,7 @@ def s6(ctx, t):
         text(ctx, T("wave → spectrum"), 215, 655, 34, TEAL, up, "l")
         down = max(pulse(t, d["wave"] - 0.8, d["ret"] + 0.5, 0.5) for d in tl.DEMOS) * wa
         arrow(ctx, 185, 622, 688, TEAL, down)
-        text(ctx, T("spectrum → wave"), 215, 655, 34, TEAL, down, "l")
+        text(ctx, T("lengths + phases → wave"), 215, 655, 34, TEAL, down, "l")
         for k, d in enumerate(tl.DEMOS):
             text(ctx, T("%s  =  version %d" % (d["label"], k + 1)), x1, 653, 44, ZONE_COL[k],
                  pulse(t, d["wave"] + 0.3, d["ret"] + 0.5) * wa, "r")
@@ -421,13 +668,17 @@ def s6code(ctx, t):
         text(ctx, string, 170, 742 + i * 66, 34, WHITE, ov * ramp(t, 21 + 2.2 * i, 22 + 2.2 * i), "l")
 
 # =============================================================== scene 7
-def s7(ctx, t):
+def s7(ctx, t, recording=None, elapsed=0):
     sp = SP_SMALL
     g = [float(v) for v in tl.gains(t)]
+    if recording is not None:
+        g[2] = 1-float(audio.treble_cut(elapsed))
     Hbar = g[0] * BAR_W[0] + g[1] * BAR_W[1] + g[2] * BAR_W[2]
     pk = ramp(t, tl.SL0 - 0.1, tl.SL0 + 0.2) * (1 - ramp(t, 235.7, 236.4))
     bright = np.clip(STATIC * Hbar, 0, 1.15)
-    if pk > 0:
+    if recording is not None:
+        bright = lerp(bright,live(recording,elapsed-1,.12),ramp(elapsed,.5,1.1))
+    elif pk > 0:
         bright = lerp(bright, live(S["sliders"], t - tl.SL0, REF * 0.55), pk)
     ones = [1, 1, 1]
     spectrum_panel(ctx, sp, bright, bar_colors(ones), 1.0, ghost=0.18, zones=ones, axis_size=24)
@@ -436,12 +687,28 @@ def s7(ctx, t):
     draw_mask(ctx, g, sp, 0.5)
     mask_labels(ctx, sp, 0.5, 1.0, 1.0, 1.0)
     draw_sliders(ctx, g, 1.0)
-    text(ctx, T("An equalizer is multiplication in the frequency domain."), 960, 70, 58, WHITE, ramp(t, 234.2, 235.4))
-    rect(ctx, 0, 0, W, H, (0, 0, 0), ramp(t, 239.2, 240))
+    question = ("Can we turn down the hiss without losing the voice?" if elapsed<4 else
+                "Treble down. Can you still hear the hiss?" if elapsed<7 else
+                "The voice and the hiss share frequencies.")
+    text(ctx,T(question),960,83,48,WHITE,ramp(t,234.2,235.4))
+
+
+from functools import lru_cache
+from extras import phase, gibbs, noise_scene, ai_scene
+_intro = lru_cache(None)(audio.noisy_intro)
+
+
+def sliders_to_speech(ctx,t):
+    if t<8.4:
+        s7(ctx,240,_intro(),t)
+    else:
+        noise_scene(ctx,t)
+    if 7.8<t<9:
+        rect(ctx,0,0,W,H,BG,1-ramp(abs(t-8.4),0,.6))
+
 
 DRAW = {"s0": s0, "s1": s1, "s2": s2, "s3": s3, "s4": s4, "s5": s5, "s6": s6, "s6code": s6code, "s7": s7}
-from extras import phase, gibbs, noise_scene, ai_scene
-DRAW.update(phase=phase, gibbs=gibbs, noise_scene=noise_scene, ai_scene=ai_scene)
+DRAW.update(phase=phase, gibbs=gibbs, noise_scene=sliders_to_speech, ai_scene=ai_scene)
 
 def draw_frame(ctx, fn, t):
     """Draw scene function fn at its local time t."""

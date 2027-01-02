@@ -33,11 +33,15 @@ def snr(ref, x):
 
 
 @lru_cache(None)
+def noise_track():
+    return np.random.default_rng(42).normal(0, .060, 8*SR)
+
+
+@lru_cache(None)
 def hiss():
     voice = speech()
-    rng = np.random.default_rng(42)
     # A separate noise-only lead-in provides the power estimate.
-    noise = rng.normal(0, .060, 8*SR)
+    noise = noise_track()
     noisy = voice + noise[SR:]
     floor = abs(stft(noise[:SR], **WINDOW)[2])**2
     z = stft(noisy, **WINDOW)[2]
@@ -103,10 +107,14 @@ def separate(x):
     w,b,v,d = train()
     scores = expit(np.tanh(features(z)@w+b)@v+d)
     scores = median_filter(scores, (5,1))
-    active = maximum_filter1d(scores[:,0]>.5, 7).astype(float)
-    bands = np.min(abs(F[:,None]-PARTIALS[0]),axis=1)<60
-    mask = 1-gaussian_filter(bands[:,None]*active,(.5,.75))
+    mask = 1-event_mask(scores,0)
     return restore(z*mask), scores, z, mask
+
+
+def event_mask(scores,kind):
+    active = maximum_filter1d(scores[:,kind]>.5, 7).astype(float)
+    bands = np.min(abs(F[:,None]-PARTIALS[kind]),axis=1)<60
+    return gaussian_filter(bands[:,None]*active,(.5,.75))
 
 
 def signals():
@@ -125,3 +133,16 @@ def selective():
     alarm, bell = signals()
     mix = speech()+alarm+bell
     return mix, *separate(mix)
+
+
+@lru_cache(None)
+def estimated_tracks():
+    # Only the mixed recording enters the detector. Share overlapping bins.
+    mix,_,scores,z,_ = selective()
+    masks = np.array([event_mask(scores,k) for k in range(2)])
+    masks /= np.maximum(1,masks.sum(axis=0))
+    alarm,bell = [restore(z*m) for m in masks]
+    return np.array([mix-alarm-bell,alarm,bell])
+
+
+PLAYBACK = [(1,1,1),(1,0,1),(1,1,0),(1,0,0)]

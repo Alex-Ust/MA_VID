@@ -29,45 +29,42 @@ A dash marks a listening break.
 
 ## The Fourier transform
 
-- 1:42 To turn down the bass, we need to know how much is there.
-- 1:45 Let's mix three tones with known amplitudes.
-- 1:48 Remember the settings. One, point seven and point five.
-- 1:51 Now all we have is the mix. Can we recover those numbers?
-- 1:55 Start with 100 hertz. The other tones should contribute zero.
-- 1:59 Could we just add up the samples of the bass tone?
-- 2:02 Each peak cancels a trough.
-- 2:05 Draw a 100 hertz sine to show where we expect each trough.
-- 2:09 Flip the sign there, so a trough counts just as much as a peak.
-- 2:13 At a zero crossing, changing the amplitude has no effect.
-- 2:17 Let's give each sample the weight shown by the yellow wave.
-- 2:21 Multiplying by minus one flips the sign. Half gives half weight.
-- 2:25 For a perfect match we get a sine squared. Its average is one half.
-- 2:28 Double that average to get our original amplitude of one.
-- 2:31 What would the same test give us for 250 hertz?
-- 2:35 Ten milliseconds later, the yellow wave repeats. The blue one flips.
-- 2:39 The two contributions cancel, pair by pair.
-- 2:42 Back to the mix. Weighting a sum gives the sum of the weighted parts.
-- 2:47 Each test fits a whole number of cycles into forty milliseconds.
-- 2:51 At 100 hertz only the bass contributes. We get one.
-- 2:54 At 250 hertz the other two tones cancel out of the average.
-- 2:58 That leaves point seven, just as we set it.
-- 3:01 At 400 hertz we recover point five.
-- 3:05 All three settings are back. What assumption did we make?
-- 3:08 But what if the same tone starts a little earlier?
-- 3:13 Watch the blue peaks slide past the yellow ones.
-- 3:18 A quarter cycle apart, the two waves score zero.
-- 3:24 Try a cosine instead. It starts at its peak.
-- 3:29 Now the blue and green waves line up perfectly.
-- 3:34 Treat the two scores as the sides of a right triangle.
-- 3:39 Its longest side measures strength, regardless of starting phase.
-- 3:44 How do we write twice the average as a formula?
-- 3:48 The integral adds signed areas. Dividing by T gives the average.
-- 3:52 Euler's formula lets us write both tests together.
-- 3:57 This single complex number keeps both results.
-- 4:04 A computer works with samples instead of a continuous curve.
-- 4:09 For each frequency we add up the weighted samples.
-- 4:13 In four seconds, one extra cycle means a quarter of a hertz.
-- 4:17 What do we lose if we keep only the strength?
+- 1:42 To find a 100 hertz tone, look for a pattern that repeats every 10 milliseconds.
+- 1:46 We want to see whether successive cycles reinforce each other.
+- 1:50 Imagine a clock that starts over every 10 milliseconds.
+- 1:54 Bend the time axis into a circle. Now 0 and 10 mark the same spot.
+- 1:58 The purple hand tells time. The green point shows the wave's height along it.
+- 2:01 A quarter turn later the wave crosses zero. The point returns to the centre.
+- 2:05 Half a turn puts the hand on the left. A negative height sends the point right.
+- 2:09 After a full turn the next peak lands exactly on the first.
+- 2:12 Do the points favour one side? Their average tells us.
+- 2:15 They pull to the right, so the red dot moves away from the centre.
+- 2:18 Try a slower clock. At 50 turns per second, one turn takes 20 milliseconds.
+- 2:22 Peaks now land on opposite sides. Their pulls cancel.
+- 2:26 Back to 100 turns per second. The same sound now draws a different shape.
+- 2:31 Every peak lands on the right, and so does every trough.
+- 2:36 We can test a frequency even when the peaks are hard to see in a mix.
+- 2:42 Let's measure how far the red dot moves from the centre.
+- 2:46 Plot that distance for each speed. One tone gives one main peak.
+- 2:52 Now try a mixture. Can we recover all three tones?
+- 2:58 At 100 hertz the red dot moves out. The graph rises.
+- 3:04 It moves out again at 250 hertz.
+- 3:09 And again at 400. Each peak tells us where to adjust the sound.
+- 3:14 Which speeds should a computer test?
+- 3:18 Choose speeds that complete a whole number of turns in the clip.
+- 3:22 Call that number k. Divide by the duration T to get turns per second.
+- 3:26 Eight turns in 0.08 seconds gives 100 hertz.
+- 3:30 In four seconds, one extra turn changes the frequency by a quarter hertz.
+- 3:36 Let's write the red dot's position using the steps we just saw.
+- 3:40 Each x with index n is a signed height on the wave.
+- 3:44 The exponential is a unit arrow pointing along the clock hand.
+- 3:48 Multiplying by the height stretches the arrow or flips it for a negative sample.
+- 3:52 Add the arrows and divide by the sample count to find their average.
+- 3:56 Leave out that division and we have the discrete Fourier transform.
+- 4:01 Each coefficient stores both the length and direction of the sum.
+- 4:06 Divide its length by N to get the distance we plotted.
+- 4:11 Repeat this for the melody and we get its spectrum.
+- 4:16 What do we lose if we keep only the distance?
 
 ## Phase
 
@@ -77,13 +74,13 @@ A dash marks a listening break.
 - 4:38 The curves coincide. Why do the recordings sound different?
 - 4:42 Each coefficient is a complex number.
 - 4:47 Its length gives the magnitude. Its angle gives the phase.
-- 4:51 Reverse the sample order and substitute N minus one minus n in the sum.
-- 4:57 For real samples this conjugates the coefficient and rotates it.
-- 5:02 Both operations preserve length.
+- 4:51 The same bar heights could describe either recording. Which one should play?
+- 4:57 Our equalizer keeps each angle and changes the length.
+- 5:01 The inverse transform needs both to put the sound back together.
 
 ## The spectrum
 
-- 5:06 Low frequencies are on the left, high ones on the right.
+- 5:06 These bars show only lengths. We keep the angles too.
 - 5:10 Listen to the kick and bass line below 250 hertz.
 - 5:16 The midrange carries much of the melody and chords.
 - 5:24 Above four kilohertz we hear the hi-hats.
@@ -93,30 +90,32 @@ A dash marks a listening break.
 
 - 5:36 We can change the balance in three steps.
 - 5:40 First, transform the samples into a spectrum.
-- 5:46 Second, multiply each coefficient by a gain.
+- 5:46 Multiply by a positive gain. Each arrow keeps its angle.
 - 5:50 Zero removes a frequency. One leaves it unchanged.
 - 5:55 Our bass cut rises gradually from zero to one.
-- 6:00 Third, use the inverse transform to recover a wave.
+- 6:00 Now add the tones back together with their new amplitudes and original phases.
 - 6:05 Listen to the result without bass.
 - 6:11 Now suppress the middle band instead.
 - 6:17 The low and high frequencies remain.
 - 6:23 Finally, remove the treble.
 - 6:29 Listen for the missing hi-hats.
+- 6:33 Did you notice the slope near four kilohertz?
 
 ## Ringing and the Gibbs phenomenon
 
-- 6:36 Why did we use a smooth transition?
-- 6:41 Consider a filter that passes every frequency below a cutoff.
-- 6:46 Its inverse transform integrates rotating vectors across that band.
-- 6:52 The result is a sinc function, with ripples on both sides.
-- 6:58 These ripples extend far beyond the central peak.
-- 7:01 Apply this filter to a signal that jumps from zero to one.
-- 7:06 Watch the first peak as we raise the cutoff.
-- 7:11 The ripples move closer to the jump.
-- 7:16 Yet the overshoot stays close to nine percent of the jump.
-- 7:21 Now soften the edge of the frequency mask.
-- 7:26 The ripples shrink, at the cost of a wider transition band.
-- 7:31 This is why our equalizer uses a gradual crossover.
+- 6:37 Here is the treble cut we just heard, up close.
+- 6:41 Why not simply set everything above four kilohertz to zero?
+- 6:47 Try that sharp cut on a signal that jumps to one and stays there.
+- 6:51 Remove the high frequencies and add the remaining waves back together.
+- 6:56 The result swings past one. Those ripples were absent from the input.
+- 7:01 What if we keep more high frequencies?
+- 7:06 Watch the red peak as the cutoff rises.
+- 7:11 It moves closer to the jump, but still overshoots by almost nine percent.
+- 7:16 This persistent overshoot is the Gibbs phenomenon.
+- 7:21 At the same cutoff, try our equalizer's gradual transition.
+- 7:25 The first peak barely changes. Look at the smaller ripples to its right.
+- 7:29 Here they are magnified. The green curve settles faster.
+- 7:33 The tradeoff is a wider band of partially attenuated frequencies.
 
 ## Python and sliders
 
@@ -130,31 +129,57 @@ A dash marks a listening break.
 - 8:07 Now let each band have its own slider.
 - 8:13 Follow the bass as we boost it, then turn it down.
 - 8:19 The treble drops too. Then we reduce the midrange.
-- 8:26 Each slider changes the gain in one frequency range.
+- 8:25 So far we've used these sliders to change the balance of a song.
+- 8:29 Could we use them to clean up a voice recording?
 
 ## White noise
 
-- 8:33 Listen for the hiss behind the words.
-- 8:35 -
-- 8:42 White noise spreads across the spectrum. One narrow cut won't help.
-- 8:47 We split the recording into short, overlapping windows.
-- 8:51 A sample of noise alone tells us how strong the hiss is in each band.
-- 8:56 We reduce weak components and turn the spectrum back into sound.
-- 8:59 Before filtering.
-- 9:01 -
-- 9:06 After filtering. Listen to the pauses between words.
-- 9:10 -
+- 8:33 Listen to the background before the speaker starts.
+- 8:36 Which slider would you try? Let's turn down the treble.
+- 8:40 Some hiss remains. Cutting more bands would weaken the voice too.
+- 8:45 What if we changed the gain as the speaker talks and pauses?
+- 8:49 Each column shows a brief moment. Brighter means louder.
+- 8:53 Remember our equalizer? We can run it on tiny pieces of speech.
+- 8:57 Take 46 milliseconds of sound and use Fourier to get its spectrum.
+- 9:02 Look at the same frequency in two different slices.
+- 9:05 At three seconds its level is close to the hiss we measured before speech began.
+- 9:09 The filter keeps just two and a half percent of its amplitude.
+- 9:13 Later the sound is much stronger. We keep almost all of it.
+- 9:17 As before, we change the length of each arrow and keep its angle.
+- 9:21 The inverse transform turns each edited spectrum back into a short wave.
+- 9:25 Where the waves overlap, we combine them to recover continuous speech.
+- 9:28 Quiet speech can fade with the hiss. Listen for that tradeoff.
+- 9:31 Before filtering.
+- 9:33 -
+- 9:38 After filtering. Listen to the pauses between words.
+- 9:42 -
 
 ## Selective suppression
 
-- 9:15 Can you hear two different signals behind the voice?
-- 9:17 -
-- 9:24 We trained a small neural network on synthetic alarms and bells.
-- 9:29 It uses five frequency bands to score both sounds in each window.
-- 9:34 Red marks paired alarm pulses. Green marks a fading bell.
-- 9:39 Both sounds share a frequency. A permanent cut would affect both.
-- 9:43 We apply the filter only when the network detects the alarm.
-- 9:47 Original mix.
+- 9:47 Can you hear two different signals behind the voice?
 - 9:49 -
-- 9:54 Alarm suppressed. Listen for the two bells.
-- 9:58 -
+- 9:56 We have one microphone recording. Can a network tell which sounds are present?
+- 10:01 Every 46 millisecond window gives us a spectrum. We keep five peak strengths.
+- 10:04 Watch how the pattern changes when the bell rings.
+- 10:08 Both use 1,880 hertz. One number would be ambiguous.
+- 10:12 How does the network learn these patterns? We generate 120 examples.
+- 10:16 Each has background noise and five random tones.
+- 10:20 We add an alarm, a bell, both, or neither. We know the answers because we mixed them.
+- 10:26 We vary pitch and volume so the examples differ.
+- 10:30 We adjust the weights to reduce prediction errors over 1,400 training steps.
+- 10:34 Each of the twelve hidden units combines all five inputs.
+- 10:38 Two outputs score the alarm and the bell independently.
+- 10:42 Now the bell score rises. Both detectors can be active at once.
+- 10:46 We smooth the scores across nearby windows to reduce false triggers.
+- 10:50 Run this on every slice of the recording. The bars show when each sound is detected.
+- 10:56 Detection tells us when. How do we actually turn a sound down?
+- 11:00 We lower the gain around its three frequencies during those moments.
+- 11:04 Inverse Fourier transforms turn those estimates into tracks.
+- 11:07 First, listen with everything on.
+- 11:09 -
+- 11:14 Turn down the alarm. Listen for both bells.
+- 11:17 -
+- 11:21 Now keep the alarm and turn down the bell.
+- 11:24 -
+- 11:28 Turn both down. Some traces remain in the speech.
+- 11:32 -
