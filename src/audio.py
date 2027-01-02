@@ -71,9 +71,11 @@ def soundtrack():
     for t0, key, _ in tl.HOOK: put(excerpt(S[key]), "s1_hook", t0, 0.8)
     for t0, f, g in tl.TONES: put(tone(f), "s3_tones", t0, g)
     put(sum(g * tone(f) for _, f, g in tl.TONES), "s3_tones", tl.SUM_T)
-    put(tone(100, 2.4), "s4_fourier", 1, .40)
-    for start, freq in [(5, 50), (11, 75), (17, 100)]:
-        put(tone(freq, 2.0), "s4_fourier", start, .40)
+    for j,(freq,gain) in enumerate([(100,.4),(250,.28),(400,.2)]):
+        put(tone(freq, 2.1), "s4_fourier", 3*j+.5, gain)
+        put(tone(freq, 2.6), "s4_fourier", 9.5, gain)
+    put(tone(100, 2), "s4_fourier", 15.5, .4)
+    put(tone(250, 2), "s4_fourier", 49.5, .4)
     for freq, gain, found in [(100, .4, 66), (250, .28, 72), (400, .2, 78)]:
         put(tone(freq, 2.6), "s4_fourier", 60.5, gain)
         put(tone(freq, 1.8), "s4_fourier", found, gain)

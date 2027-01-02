@@ -29,25 +29,30 @@ A dash marks a listening break.
 
 ## The Fourier transform
 
-- 1:42 Listen to this tone. How can we find its frequency?
-- 1:46 The blue wave completes four cycles in 40 milliseconds.
-- 1:52 A 75 hertz wave fits three cycles into the same time.
-- 1:58 At 100 hertz all four peaks line up.
-- 2:02 How can we measure that match?
-- 2:05 Multiply the two heights at the moving line.
-- 2:09 Both heights are positive, so their product is positive.
-- 2:12 Now one height is negative. The product goes below zero.
-- 2:17 Count green area as positive and red area as negative.
-- 2:21 For these two waves the areas cancel exactly.
-- 2:25 Now multiply the recording by the matching wave.
-- 2:29 Even at a trough, negative times negative is positive.
-- 2:33 The integral adds up the signed area over the whole recording.
-- 2:38 We scale it so a matching unit sine scores one.
-- 2:42 Now listen to three tones playing together.
-- 2:46 Test one frequency at a time. Watch the score at 100 hertz.
-- 2:51 A second peak appears at 250 hertz.
-- 2:57 The third tone is at 400 hertz.
-- 3:02 These tests fit whole cycles into our 40 millisecond window.
+- 1:42 To turn down the bass, we need to know how much is there.
+- 1:45 Let's mix three tones with known amplitudes.
+- 1:48 Remember the settings. One, point seven and point five.
+- 1:51 Now all we have is the mix. Can we recover those numbers?
+- 1:55 Start with 100 hertz. The other tones should contribute zero.
+- 1:59 Could we just add up the samples of the bass tone?
+- 2:02 Each peak cancels a trough.
+- 2:05 Draw a 100 hertz sine to show where we expect each trough.
+- 2:09 Flip the sign there, so a trough counts just as much as a peak.
+- 2:13 At a zero crossing, changing the amplitude has no effect.
+- 2:17 Let's give each sample the weight shown by the yellow wave.
+- 2:21 Multiplying by minus one flips the sign. Half gives half weight.
+- 2:25 For a perfect match we get a sine squared. Its average is one half.
+- 2:28 Double that average to get our original amplitude of one.
+- 2:31 What would the same test give us for 250 hertz?
+- 2:35 Ten milliseconds later, the yellow wave repeats. The blue one flips.
+- 2:39 The two contributions cancel, pair by pair.
+- 2:42 Back to the mix. Weighting a sum gives the sum of the weighted parts.
+- 2:47 Each test fits a whole number of cycles into forty milliseconds.
+- 2:51 At 100 hertz only the bass contributes. We get one.
+- 2:54 At 250 hertz the other two tones cancel out of the average.
+- 2:58 That leaves point seven, just as we set it.
+- 3:01 At 400 hertz we recover point five.
+- 3:05 All three settings are back. What assumption did we make?
 - 3:08 But what if the same tone starts a little earlier?
 - 3:13 Watch the blue peaks slide past the yellow ones.
 - 3:18 A quarter cycle apart, the two waves score zero.
@@ -55,8 +60,8 @@ A dash marks a listening break.
 - 3:29 Now the blue and green waves line up perfectly.
 - 3:34 Treat the two scores as the sides of a right triangle.
 - 3:39 Its longest side measures strength, regardless of starting phase.
-- 3:44 This works here because the window contains whole cycles.
-- 3:48 The cosine and sine scores use the same area calculation.
+- 3:44 How do we write twice the average as a formula?
+- 3:48 The integral adds signed areas. Dividing by T gives the average.
 - 3:52 Euler's formula lets us write both tests together.
 - 3:57 This single complex number keeps both results.
 - 4:04 A computer works with samples instead of a continuous curve.

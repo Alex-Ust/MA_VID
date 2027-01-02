@@ -41,57 +41,86 @@ def area(c, y, product, progress):
 
 
 def compare(c,t):
-    f = 50 if t<10 or 23<=t<43 else 75 if t<16 else 100
-    trial = np.sin(f*theta)
-    title = ('Which frequency is hiding in this wave?' if t<23 else
-             'Multiply the two samples at each instant' if t<35 else
-             'Add the signed areas' if t<43 else 'What changes at 100 Hz?')
-    label(c,title,93,WHITE,55)
-    wave(c,'Recording',254,tone,BASS)
-    wave(c,f'Try {f} Hz',464,trial,TREB,alpha=ramp(t,3,4))
-    if t<23:
-        label(c,'0',570,GREY,28,365)
-        label(c,'40 ms',570,GREY,28,1715)
-        label(c,'Four cycles in 0.04 seconds',687,BASS,43)
-        label(c,{50:'Two cycles. Too slow.',75:'Three cycles. Still too slow.',
-                 100:'Four cycles. Every peak lines up.'}[f],774,TREB,43,a=ramp(t,4,5))
-        if t>=16:
-            for x in px[30::120]:
-                line(c,x,189,x,399,TEAL,.65,3)
-                for y in [189,399]:
-                    dot(c,x,y,8,TEAL)
-        label(c,'How could a computer check the match?',880,WHITE,40,a=ramp(t,19,20))
+    if t<15:
+        label(c,'Can we recover the three volume settings?' if t<9 else
+              'How much of the 100 Hz tone is in this mix?',90,WHITE,51)
+        for j,(f,g,col) in enumerate([(100,1,BASS),(250,.7,TREB),(400,.5,TEAL)]):
+            y = 225+158*j
+            a = ramp(t,3*j,3*j+.4)*(1-ramp(t,8.5,10))
+            wave(c,f'{f} Hz',y,g*np.sin(f*theta),col,54,a)
+            label(c,f'{g:.1f}',y,col,38,1810,a)
+        wave(c,'Mix',760-440*ramp(t,9,11),mix,WHITE,52,ramp(t,8,9))
+        label(c,'Target amplitude at 100 Hz',540,BASS,43,a=ramp(t,10,11))
+        for x,s in [(495,'100 Hz alone  →  1'),(960,'Other tones  →  0'),(1425,'Full mix  →  1')]:
+            label(c,s,680,WHITE,34,x,ramp(t,11,12))
+        label(c,'All three sines start at zero and rise.',833,GREY,32,a=ramp(t,11,12))
         return
-    p = trial*tone
-    if t<35:
-        # Pause on a positive product and a negative product.
-        progress = np.interp(t,[23,25,28,30,33,35],[0,.075,.075,.175,.175,1])
-    else:
-        progress = 1 if t<43 else ramp(t,43,48)
-    area(c,675,p,progress)
+    if t<38:
+        title = ('Can we just add the samples?' if t<21 else
+                 'A trough tells us as much as a peak' if t<27 else
+                 'How much should each sample count?' if t<33 else
+                 'Use the reference height as the weight')
+        label(c,title,90,WHITE,51)
+        wave(c,'100 Hz',250,tone,BASS)
+        if t>=21:
+            wave(c,'Reference',479,tone,TREB)
+        for i in ([30,90] if t<27 else [30,50,60,90]):
+            x=px[i+120] if t<27 else px[i+120*[30,50,60,90].index(i)]
+            line(c,x,157,x,566 if t>=21 else 350,GREY,.6)
+            dot(c,x,250-65*tone[i],9,BASS)
+            if t>=21:
+                dot(c,x,479-65*tone[i],9,TREB)
+        if t<21:
+            label(c,'Peak   +1                Trough   −1',465,BASS,46)
+            label(c,'1 + (−1) = 0',625,WHITE,54)
+            label(c,'A full cycle adds up to zero, even when the tone is loud.',793,WHITE,37)
+        elif t<27:
+            label(c,'At a peak, keep the sign. At a trough, flip it.',675,WHITE,42)
+            label(c,'Peak   +1 → +1                Trough   −1 → +1',818,TEAL,41)
+        else:
+            for j,(name,w) in enumerate([('Peak','1'),('Halfway','0.5'),('Zero','0'),('Trough','−1')]):
+                x=px[[30,170,300,450][j]]
+                label(c,name,635,GREY,33,x)
+                label(c,('× ' if t>=33 else '')+w,711,TREB,41,x)
+            label(c,'Sample × reference = contribution' if t>=33 else
+                  'Near zero, even a loud 100 Hz tone barely moves the sample.',841,WHITE,37)
+        return
+    other = t>=49
+    signal = tests[9] if other else tone
+    label(c,'Does a 250 Hz tone fool our test?' if other else
+          'Calibrate the test with a 100 Hz sine of amplitude 1',91,WHITE,48)
+    wave(c,'250 Hz' if other else '100 Hz',244,signal,BASS)
+    wave(c,'100 Hz test',447,tone,TREB)
+    progress = ramp(t,49,53) if other else ramp(t,38,42)
+    area(c,651,signal*tone,progress)
     if progress<1:
-        i = int(progress*480)
-        line(c,px[i],160,px[i],770,WHITE,.6,2)
-        for y,s,h,col in [(254,tone,65,BASS),(464,trial,65,TREB),(675,p,85,WHITE)]:
-            dot(c,px[i],y-h*s[i],9,col)
-    if t<35:
-        label(c,'Same signs  →  positive',851,TEAL,39,560)
-        label(c,'Opposite signs  →  negative',851,RED,39,1370)
-    elif t<50:
-        label(c,'Equal areas cancel. Score = 0' if t<43 else
-              'Even two negative samples give a positive product.',850,TEAL,41)
+        i=int(480*progress)
+        line(c,px[i],145,px[i],742,WHITE,.6)
+        for y,v,h,col in [(244,signal,65,BASS),(447,tone,65,TREB),(651,signal*tone,85,WHITE)]:
+            dot(c,px[i],y-h*v[i],8,col)
+    if other:
+        for i in (15,135):
+            line(c,px[i],145,px[i],733,GREY,.7)
+            for y,v,h,col in [(244,signal,65,BASS),(447,tone,65,TREB),(651,signal*tone,85,WHITE)]:
+                dot(c,px[i],y-h*v[i],9,col)
+        label(c,'10 ms later the reference repeats, but 250 Hz flips sign.',805,WHITE,36)
+        label(c,'Each green area has a red partner. Total = 0',886,TEAL,36,a=ramp(t,54,55))
+    elif t<43:
+        label(c,'Both peaks and troughs now add to the total.',831,TEAL,39)
     else:
-        label(c,r'$S(f)=\frac{2}{T}\int_0^T x(t)\,\sin(2\pi f t)\,dt$',843,TEAL,47)
-        label(c,'The integral adds the areas. The scale makes this match score 1.',937,WHITE,31)
+        label(c,'The average of a squared sine is 0.5 over whole cycles.',797,WHITE,36)
+        label(c,'Amplitude = 2 × average product = 2 × 0.5 = 1',878,TEAL,38)
 
 
 def scan(c,t):
-    label(c,'What if three tones play together?',95,WHITE,56)
-    i = int(np.interp(t,[60,63,66,69,72,75,78,81,83],[0,0,3,3,9,9,15,15,19]))
+    label(c,'Back to our mix: test each frequency' if t<80 else
+          'We recovered all three amplitudes',95,WHITE,49)
+    label(c,'Twice the average product over 40 ms',538,GREY,30)
+    i = int(np.interp(t,[60,63,66,70,72,77,78,82,84],[0,0,3,3,9,9,15,15,19]))
     wave(c,'Mixture',257,mix,BASS,43)
     wave(c,f'Try {frequencies[i]} Hz',435,tests[i],TREB,56)
     line(c,335,817,1730,817,GREY,.7)
-    label(c,'Score',685,WHITE,35,194)
+    label(c,'Amplitude',685,WHITE,35,194)
     for j,f in enumerate(frequencies):
         x = 372+69*j
         if j==i:
@@ -100,10 +129,13 @@ def scan(c,t):
             h = max(3,220*scores[j])
             rect(c,x-17,817-h,x+17,817,TEAL)
             if scores[j]>.1:
-                label(c,f'{f} Hz',780-h,TEAL,33,x)
-        if f%100==0:
+                label(c,f'{scores[j]:.1f}',780-h,TEAL,33,x)
+        if f%100==0 or f==250:
             label(c,str(f),855,GREY,28,x)
-    label(c,'One more cycle in 40 ms means a 25 Hz step.',925,WHITE,33)
+    label(c,'100 Hz test:  1 + 0 + 0 = 1' if 66<=t<70 else
+          '250 Hz test:  0 + 0.7 + 0 = 0.7' if 72<=t<77 else
+          '400 Hz test:  0 + 0 + 0.5 = 0.5' if 78<=t<82 else
+          'One more cycle in 40 ms means a 25 Hz step.',910,WHITE,33)
 
 
 def shifted(c,t):
@@ -148,7 +180,7 @@ def shifted(c,t):
 
 def summary(c,t):
     if t<142:
-        label(c,'Two comparisons, one Fourier coefficient',106,WHITE,54)
+        label(c,'Twice the average product, written as an integral',106,WHITE,54)
         label(c,r'$A=\frac{2}{T}\int_0^T x(t)\cos(2\pi ft)\,dt$',280,TEAL,49)
         label(c,r'$B=\frac{2}{T}\int_0^T x(t)\sin(2\pi ft)\,dt$',460,TREB,49)
         label(c,r'$e^{-i\theta}=\cos\theta-i\sin\theta$',625,WHITE,44,a=ramp(t,130,131))
